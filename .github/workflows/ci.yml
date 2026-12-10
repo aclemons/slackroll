@@ -142,7 +142,7 @@ jobs:
           - "3.15"
     env:
       # renovate: datasource=github-releases depName=astral-sh/uv
-      UV_VERSION: "0.13.9"
+      UV_VERSION: "0.13.14"
 
     steps:
       - name: Check out repository
@@ -174,7 +174,7 @@ jobs:
       pull-requests: write # Required for MishaKav/pytest-coverage-comment to post/update PR comments.
     env:
       # renovate: datasource=github-releases depName=astral-sh/uv
-      UV_VERSION: "0.13.9"
+      UV_VERSION: "0.13.14"
       # Minimum line+branch coverage of the merged python 2.7 and 3.12 report.
       COVERAGE_FAIL_UNDER: "61"
     steps:
@@ -226,7 +226,7 @@ jobs:
       contents: read
     env:
       # renovate: datasource=github-releases depName=astral-sh/uv
-      UV_VERSION: "0.13.9"
+      UV_VERSION: "0.13.14"
       # renovate: datasource=github-releases depName=j178/prek
       PREK_VERSION: "0.5.11"
     steps:
