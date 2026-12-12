@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # check=error=true
 
-FROM aclemons/slackware:current@sha256:2d7c4f5acba7a237ee4b1bca9452d81359ce566215622bc98d3e37ca0384bf65 AS base
+FROM aclemons/slackware:current@sha256:c83d5c65b955979b04437131ace1d61f21e9e36a40b9039f111e05e341f6ccfb AS base
 
 # install python2
 RUN export TERSE=0 && \
