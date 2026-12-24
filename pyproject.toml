@@ -18,11 +18,11 @@ slackroll = "slackroll:main"
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.6",
+    "ruff==0.17.8",
 ]
 
 [tool.uv.dependency-groups]
-dev = { requires-python = ">=3.12" }
+dev = { requires-python = ">=3.14" }
 
 [build-system]
 requires = ["hatchling==1.33.0"]
@@ -32,7 +32,7 @@ build-backend = "hatchling.build"
 force-include = { "slackroll" = "slackroll/__init__.py", "helpfiles" = "slackroll/helpfiles" }
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
