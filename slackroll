@@ -613,6 +613,22 @@ def read_lossless_text(filepath):
     finally:
         handle.close()
 
+def write_text_file(filepath, text):
+    # type: (str, str) -> None
+    handle = open(filepath, 'w')
+    try:
+        handle.write(text)
+    finally:
+        handle.close()
+
+def call_without_stdout(args):
+    # type: (List[str]) -> int
+    devnull = open(os.path.devnull, 'w')
+    try:
+        return subprocess.call(args, stdout=devnull, stderr=subprocess.STDOUT)
+    finally:
+        devnull.close()
+
 def texts_to_printed_bytes(texts):
     # type: (Sequence[str]) -> bytes
     newline = '\n'.encode('ascii')
@@ -868,7 +884,7 @@ def get_self_file_version(): # Get self version from disk file
 def write_self_file_version(): # Write self version to disk file
     # type: () -> None
     try:
-        open(slackroll_self_filename, 'w').write('%s\n' % slackroll_version)
+        write_text_file(slackroll_self_filename, '%s\n' % slackroll_version)
     except (OSError, IOError):
         err = sys.exc_info()[1]
         sys.exit('ERROR: %s' % err)
@@ -1189,7 +1205,7 @@ def set_mirror(mirror): # Writes the mirror name to the 'mirror' file
     if not mirror.endswith('/'):
         mirror = mirror + '/'
     try:
-        open(slackroll_mirror_filename, 'w').write('%s\n' % mirror)
+        write_text_file(slackroll_mirror_filename, '%s\n' % mirror)
     except (OSError, IOError, ValueError):
         err = sys.exc_info()[1]
         sys.exit('ERROR: %s' % err)
@@ -1199,7 +1215,7 @@ def set_primary_mirror(mirror): # Writes the mirror name to the 'pmirror' file
     if not mirror.endswith('/'):
         mirror = mirror + '/'
     try:
-        open(slackroll_primary_mirror_filename, 'w').write('%s\n' % mirror)
+        write_text_file(slackroll_primary_mirror_filename, '%s\n' % mirror)
     except (OSError, IOError, ValueError):
         err = sys.exc_info()[1]
         sys.exit('ERROR: %s' % err)
@@ -1397,7 +1413,7 @@ def yield_gnupg_exec_name():
     # type: () -> Generator[str, None, None]
     for opt in slackroll_gnupg_exec_names:
         try:
-            retcode = subprocess.call([opt, '--version'], stdout=(open(os.path.devnull, 'w')), stderr=subprocess.STDOUT)
+            retcode = call_without_stdout([opt, '--version'])
             if retcode != 0:
                 continue
             while True:
@@ -1421,7 +1437,7 @@ def import_key(filename):
     # type: (str) -> None
     try:
         print('Importing keys from %s ...' % filename)
-        retcode = subprocess.call([gnupg_exec_name(), '--import', filename], stdout=open(os.path.devnull, 'w'), stderr=subprocess.STDOUT)
+        retcode = call_without_stdout([gnupg_exec_name(), '--import', filename])
         if retcode != 0:
             raise SlackrollError('GnuPG exited with error when importing key')
     except (OSError, IOError, SlackrollError):
@@ -1432,7 +1448,7 @@ def verify_signature(filename):    # Does not exit on errors
     # type: (str) -> None
     try:
         print('Verifying signature %s ... ' % os.path.basename(filename))
-        retcode = subprocess.call([gnupg_exec_name(), '--verify', filename], stdout=open(os.path.devnull, 'w'), stderr=subprocess.STDOUT)
+        retcode = call_without_stdout([gnupg_exec_name(), '--verify', filename])
         if retcode != 0:
             sys.stderr.write('ERROR: signature verification failed: %s\n' % filename)
             raise SlackrollError('GnuPG exited with status code %s' % retcode)
