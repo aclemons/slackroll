@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # check=error=true
 
-FROM aclemons/slackware:15.0@sha256:f3744d806955e2616e9239a5e7c6ae39bbffddb8bc3a9cd3e5f37a5ac8ac1775 AS base
+FROM aclemons/slackware:15.0@sha256:124419d1c32e04205d520bca75f8e8607d598914860f8b2f70b39ca214589e9b AS base
 
 # install python3
 RUN export TERSE=0 && \
