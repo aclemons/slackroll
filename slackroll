@@ -1852,6 +1852,7 @@ def handle_dotnew_files_installation_batch(dotnew_files): # Handles .new files p
             print('Keeping both %s and %s for manual review' % (newfile, oldfile))
         elif new_exists and not old_exists: # New only
             print('Renaming %s to %s because %s does not exist' % (newfile, oldfile, oldfile))
+            try_to_rename(newfile, oldfile, fatal=False)
         elif not new_exists and old_exists: # Old only
             print('Ignoring nonexistent %s and keeping %s' % (newfile, oldfile))
         else: # None

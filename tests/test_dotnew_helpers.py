@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from slackroll import (
     SlackwarePackage,
@@ -111,7 +113,14 @@ def test_handle_dotnew_files_installation_batch_reports_all_existence_cases(requ
         "/etc/neither.new": False,
         "/etc/neither": False,
     }
-    tests.start_patch(request, "slackroll.os.path.exists", lambda path: existing[path])
+
+    real_exists = os.path.exists
+    tests.start_patch(
+        request,
+        "slackroll.os.path.exists",
+        lambda path: existing[path] if path in existing else real_exists(path),
+    )
+    rename_mock = tests.start_patch(request, "slackroll.try_to_rename")
 
     handle_dotnew_files_installation_batch(
         [
@@ -128,6 +137,44 @@ def test_handle_dotnew_files_installation_batch_reports_all_existence_cases(requ
         "Ignoring nonexistent /etc/old-only.new and keeping /etc/old-only\n"
         "WARNING: neither /etc/neither.new nor /etc/neither exist\n"
     )
+    # Only a lone .new file is moved into place (see "help batch").
+    rename_mock.assert_called_once_with(
+        "/etc/new-only.new", "/etc/new-only", fatal=False
+    )
+
+
+def test_handle_dotnew_files_installation_batch_renames_lone_dotnew(temp_dir, request):
+    # type: (str, pytest.FixtureRequest) -> None
+    tests.start_patch(request, "slackroll.sys.stdout", tests.Mock())
+
+    def write(name, text):
+        # type: (str, str) -> str
+        path = os.path.join(temp_dir, name)
+        handle = open(path, "w")
+        try:
+            handle.write(text)
+        finally:
+            handle.close()
+        return path
+
+    def read(path):
+        # type: (str) -> str
+        handle = open(path)
+        try:
+            return handle.read()
+        finally:
+            handle.close()
+
+    lone = write("lone.conf.new", "new\n")
+    both_new = write("both.conf.new", "new\n")
+    both_old = write("both.conf", "old\n")
+
+    handle_dotnew_files_installation_batch([lone, both_new])
+
+    assert sorted(os.listdir(temp_dir)) == ["both.conf", "both.conf.new", "lone.conf"]
+    assert read(os.path.join(temp_dir, "lone.conf")) == "new\n"
+    assert read(both_old) == "old\n"
+    assert read(both_new) == "new\n"
 
 
 def test_handle_dotnew_files_removal_returns_early_when_no_files_exist(request):
