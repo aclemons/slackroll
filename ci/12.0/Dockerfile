@@ -3,10 +3,13 @@
 
 FROM aclemons/slackware:12.0@sha256:9fa0f283a885f0353cdb6cb0c61b9aa611abe6dc516754ddb6ad7a86692912e7 AS base
 
+ARG SLACKPKG_MIRROR=
+
 # install python2
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN export TERSE=0 && \
     sed -i '/^WGETFLAGS/s/"$/ -q"/' /etc/slackpkg/slackpkg.conf && \
+    if [ -n "$SLACKPKG_MIRROR" ] ; then printf '%s/slackware-12.0/\n' "${SLACKPKG_MIRROR%/}" > /etc/slackpkg/mirrors ; fi && \
     EXIT_CODE=0 && { yes | slackpkg update || EXIT_CODE=$? ; } && \
     if [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 141 ] ; then exit "$EXIT_CODE" ; fi && \
     EXIT_CODE=0 && { yes | slackpkg upgrade-all || EXIT_CODE=$? ; } && \

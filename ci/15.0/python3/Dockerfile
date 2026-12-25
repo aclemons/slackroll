@@ -3,9 +3,12 @@
 
 FROM aclemons/slackware:15.0@sha256:124419d1c32e04205d520bca75f8e8607d598914860f8b2f70b39ca214589e9b AS base
 
+ARG SLACKPKG_MIRROR=
+
 # install python3
 RUN export TERSE=0 && \
     sed -i '/^WGETFLAGS/s/"$/ -q"/' /etc/slackpkg/slackpkg.conf && \
+    if [ -n "$SLACKPKG_MIRROR" ] ; then printf '%s/slackware64-15.0/\n' "${SLACKPKG_MIRROR%/}" > /etc/slackpkg/mirrors ; fi && \
     slackpkg -default_answer=yes -batch=on update && \
     EXIT_CODE=0 && { slackpkg -default_answer=yes -batch=on upgrade-all || EXIT_CODE=$? ; } && \
     if [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 20 ] ; then exit "$EXIT_CODE" ; fi && \

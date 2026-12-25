@@ -1,5 +1,6 @@
 #!/bin/sh
 
+
 set -e
 
 if ! command -v uv > /dev/null 2>&1 ; then
@@ -7,29 +8,54 @@ if ! command -v uv > /dev/null 2>&1 ; then
   exit 1
 fi
 
+# You can pass in an alternative mirror to use for the test. It must support
+# plain text HTTP however since the older versions tested can no longer talk to
+# modern TLS servers. Pass the base url - each build will append the directory
+# (like slackware-13.37) to the URL.
+if [ $# -gt 1 ] ; then
+  >&2 printf 'Usage: %s [slackpkg-mirror-base-url]\n' "$0"
+  exit 1
+fi
+
+mirror=${1:-}
+set --
+if [ -n "$mirror" ] ; then
+  case "$mirror" in
+    http://*|ftp://*) ;;
+    *)
+      >&2 printf 'Mirror must be an http:// or ftp:// url: %s\n' "$mirror"
+      exit 2
+      ;;
+  esac
+
+  printf 'Using slackpkg mirror %s\n' "$mirror"
+
+  set -- --build-arg "SLACKPKG_MIRROR=$mirror"
+fi
+
 # python 2.5
 printf 'Building Slackware 12.0 with Python 2.5...\n'
-docker buildx build --platform linux/386 --load --progress=none -t slackroll-ci:12.0-python2 -f ci/12.0/Dockerfile .
+docker buildx build --platform linux/386 --load --progress=none -t slackroll-ci:12.0-python2 -f ci/12.0/Dockerfile "$@" .
 
 # python 2.6
 printf 'Building Slackware 13.37 with Python 2.6...\n'
-docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:13.37-python2 -f ci/13.37/Dockerfile .
+docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:13.37-python2 -f ci/13.37/Dockerfile "$@" .
 
 # python 2.7
 printf 'Building Slackware 15.0 with Python 2.7...\n'
-docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:15.0-python2 -f ci/15.0/python2/Dockerfile .
+docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:15.0-python2 -f ci/15.0/python2/Dockerfile "$@" .
 
 # python 3.9
 printf 'Building Slackware 15.0 with Python 3.9...\n'
-docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:15.0-python3 -f ci/15.0/python3/Dockerfile .
+docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:15.0-python3 -f ci/15.0/python3/Dockerfile "$@" .
 
 # python 2.7
 printf 'Building Slackware -current with Python 2.7...\n'
-docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:current-python2 -f ci/current/python2/Dockerfile .
+docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:current-python2 -f ci/current/python2/Dockerfile "$@" .
 
 # python 3.14
 printf 'Building Slackware -current with Python 3.14...\n'
-docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:current-python3 -f ci/current/python3/Dockerfile .
+docker buildx build --platform linux/amd64 --load --progress=none -t slackroll-ci:current-python3 -f ci/current/python3/Dockerfile "$@" .
 
 printf '\n'
 
