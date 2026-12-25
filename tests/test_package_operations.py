@@ -135,6 +135,36 @@ def test_download_verify_uses_repo_url_and_cleans_up_on_failure(request):
     assert result is None
 
 
+def test_download_verify_cleans_up_when_interrupted(request):
+    # type: (pytest.FixtureRequest) -> None
+    pkg = tests.build_pkg("kernel-source", "6.12.1", "./slackware64/k")
+    removals = []  # type: List[str]
+
+    def fake_download(base, name, dest):
+        # type: (str, str, str) -> None
+        if name == pkg.fullname:
+            raise KeyboardInterrupt()
+
+    def fake_remove(path):
+        # type: (str) -> None
+        removals.append(path)
+
+    tests.start_patch(
+        request, "slackroll.get_primary_mirror", lambda: "https://primary.example/"
+    )
+    tests.start_patch(request, "slackroll.get_temp_dir", lambda: "/tmp/slackroll")
+    tests.start_patch(request, "slackroll.download", fake_download)
+    tests.start_patch(request, "slackroll.try_to_remove", fake_remove)
+
+    pytest.raises(KeyboardInterrupt, download_verify, "https://mirror.example/", pkg)
+
+    # the signature file should also be removed
+    assert removals == [
+        "/tmp/slackroll/%s" % pkg.signame,
+        "/tmp/slackroll/%s" % pkg.archivename,
+    ]
+
+
 def test_upgrade_or_install_passes_reinstall_flag(request):
     # type: (pytest.FixtureRequest) -> None
     fake_stdout = tests.Mock()

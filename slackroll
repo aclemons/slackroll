@@ -1367,20 +1367,35 @@ def download_report_hook(filename, numblocks, blocksize, totalsize): # Template 
 
 def download_file(mirror, filepath, local_temp, local_final, displayed_name=None): # Does not exit on errors and shouldn't be called directly
     # type: (str, str, str, str, Optional[str]) -> None
+    downloaded = False
     try:
-        if displayed_name is None:
-            displayed_name = os.path.basename(filepath)
-        print_flush('Downloading %s ... ' % displayed_name)
-        full_url = urljoin(mirror, filepath)
-        hook = None if slackroll_batch_mode else functools.partial(download_report_hook, displayed_name)
-        urlretrieve(full_url, local_temp, hook) # type: ignore
-        print('')
-        if not try_to_rename(local_temp, local_final, fatal=False):
-            raise SlackrollError('rename error: %s => %s' % (local_temp, local_final))
-    except (OSError, IOError, socket.error, HTTPException, urllib.error.ContentTooShortError): # type: ignore
-        err = sys.exc_info()[1]
-        sys.stderr.write('\nERROR: %s\n' % err)
-        raise SlackrollError(str(err))
+        try:
+            if displayed_name is None:
+                displayed_name = os.path.basename(filepath)
+
+            print_flush('Downloading %s ... ' % displayed_name)
+
+            full_url = urljoin(mirror, filepath)
+
+            hook = None if slackroll_batch_mode else functools.partial(download_report_hook, displayed_name)
+
+            urlretrieve(full_url, local_temp, hook) # type: ignore
+
+            print('')
+
+            if not try_to_rename(local_temp, local_final, fatal=False):
+                raise SlackrollError('rename error: %s => %s' % (local_temp, local_final))
+
+            downloaded = True
+        except (OSError, IOError, socket.error, HTTPException, urllib.error.ContentTooShortError): # type: ignore
+            err = sys.exc_info()[1]
+            sys.stderr.write('\nERROR: %s\n' % err)
+
+            raise SlackrollError(str(err))
+    finally:
+        # Clear tmp on failure
+        if not downloaded:
+            try_to_remove(local_temp, fatal=False)
 
 def download(mirror, filepath, localdir, displayed_name=None): # Wrapper that does NOT exit on errors
     # type: (str, str, str, Optional[str]) -> None
@@ -1526,18 +1541,28 @@ def download_verify(mirror, package): # Download package, signature and verify i
     local_sig = os.path.join(tempdir, package.signame)
     local_final = os.path.join(slackroll_pkgs_dir, package.archivename) # type: str
 
+    verified = False
     try:
-        sig_base_url = package.base_url(sigmirror)
-        pkg_base_url = package.base_url(mirror)
-        assert sig_base_url is not None
-        assert pkg_base_url is not None
-        download(sig_base_url, remote_sig, tempdir)
-        download(pkg_base_url, remote_name, tempdir)
-        verify_signature(local_sig)
-    except SlackrollError:
-        try_to_remove(local_sig)
-        try_to_remove(local_name)
-        return None
+        try:
+            sig_base_url = package.base_url(sigmirror)
+            pkg_base_url = package.base_url(mirror)
+
+            assert sig_base_url is not None
+            assert pkg_base_url is not None
+
+            download(sig_base_url, remote_sig, tempdir)
+            download(pkg_base_url, remote_name, tempdir)
+
+            verify_signature(local_sig)
+
+            verified = True
+        except SlackrollError:
+            return None
+    finally:
+        # Clean up on failure
+        if not verified:
+            try_to_remove(local_sig)
+            try_to_remove(local_name)
 
     try_to_remove(local_sig)
     try_to_rename(local_name, local_final)

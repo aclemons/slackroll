@@ -12,6 +12,14 @@ from slackroll import (
 
 import tests
 
+try:
+    from typing import TYPE_CHECKING
+except ImportError:
+    TYPE_CHECKING = False
+
+if TYPE_CHECKING:
+    from typing import Callable
+
 if tests.PY2:
     import cPickle as pickle
     import httplib as http_client
@@ -64,6 +72,87 @@ def test_download_file_wraps_http_exception(temp_dir, request):
         os.path.join(temp_dir, "tmp"),
         os.path.join(temp_dir, "final"),
     )
+
+
+def _partial_urlretrieve(error):
+    # type: (BaseException) -> Callable[..., None]
+    def retrieve(url, filename, hook=None):
+        # type: (str, str, object) -> None
+        handle = open(filename, "wb")
+
+        try:
+            handle.write(tests.bytes_literal("partial"))
+        finally:
+            handle.close()
+
+        raise error
+
+    return retrieve
+
+
+def test_download_file_removes_partial_download_on_error(temp_dir, request):
+    # type: (str, pytest.FixtureRequest) -> None
+    tests.start_patch(
+        request,
+        "slackroll.urlretrieve",
+        _partial_urlretrieve(http_client.HTTPException("connection went away")),
+    )
+    tests.start_patch(request, "slackroll.print_flush", lambda message: None)
+    tests.start_patch(request, "slackroll.sys.stderr", tests.Mock())
+
+    pytest.raises(
+        SlackrollError,
+        download_file,
+        "http://mirror.example/",
+        "pkg.txz",
+        os.path.join(temp_dir, "pkg.txz.part"),
+        os.path.join(temp_dir, "pkg.txz"),
+    )
+
+    assert os.listdir(temp_dir) == []
+
+
+def test_download_file_removes_partial_download_on_ctrl_c(temp_dir, request):
+    # type: (str, pytest.FixtureRequest) -> None
+    tests.start_patch(
+        request, "slackroll.urlretrieve", _partial_urlretrieve(KeyboardInterrupt())
+    )
+    tests.start_patch(request, "slackroll.print_flush", lambda message: None)
+
+    pytest.raises(
+        KeyboardInterrupt,
+        download_file,
+        "http://mirror.example/",
+        "pkg.txz",
+        os.path.join(temp_dir, "pkg.txz.part"),
+        os.path.join(temp_dir, "pkg.txz"),
+    )
+
+    assert os.listdir(temp_dir) == []
+
+
+def test_download_file_keeps_completed_download(temp_dir, request):
+    # type: (str, pytest.FixtureRequest) -> None
+    def retrieve(url, filename, hook=None):
+        # type: (str, str, object) -> None
+        handle = open(filename, "wb")
+        try:
+            handle.write(tests.bytes_literal("complete"))
+        finally:
+            handle.close()
+
+    tests.start_patch(request, "slackroll.urlretrieve", retrieve)
+    tests.start_patch(request, "slackroll.print_flush", lambda message: None)
+    tests.start_patch(request, "slackroll.sys.stdout", tests.Mock())
+
+    download_file(
+        "http://mirror.example/",
+        "pkg.txz",
+        os.path.join(temp_dir, "pkg.txz.part"),
+        os.path.join(temp_dir, "pkg.txz"),
+    )
+
+    assert os.listdir(temp_dir) == ["pkg.txz"]
 
 
 def test_output_interceptor_restores_stdout_when_block_raises(request):
