@@ -197,14 +197,14 @@ def test_gnupg_exec_name_caches_first_successful_binary(request):
     def fake_call(args, stdout=None, stderr=None):
         # type: (List[str], object, object) -> int
         calls.append(args[0])
-        return {"gpg2": 1, "gpg": 0}[args[0]]
+        return {"gpg2": 1, "gpg": 1, "gpg1": 0}[args[0]]
 
     tests.start_patch(request, "slackroll.gnupg_exec_name_cached", None)
     tests.start_patch(request, "slackroll.subprocess.call", fake_call)
 
-    assert gnupg_exec_name() == "gpg"
-    assert gnupg_exec_name() == "gpg"
-    assert calls == ["gpg2", "gpg"]
+    assert gnupg_exec_name() == "gpg1"
+    assert gnupg_exec_name() == "gpg1"
+    assert calls == ["gpg2", "gpg", "gpg1"]
 
 
 def test_yield_gnupg_exec_name_skips_oserror_and_uses_first_working_binary(request):
@@ -216,6 +216,7 @@ def test_yield_gnupg_exec_name_skips_oserror_and_uses_first_working_binary(reque
         calls.append(args[0])
         if args[0] == "gpg2":
             raise OSError("missing")
+
         return 0
 
     tests.start_patch(request, "slackroll.subprocess.call", fake_call)

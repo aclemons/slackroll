@@ -219,7 +219,7 @@ slackroll_pkg_archive_suffix = re.compile(r'\.t[bglx]z$')
 slackroll_default_pager = 'less'
 slackroll_default_visual = 'vim'
 slackroll_default_difftool = 'vimdiff'
-slackroll_gnupg_exec_names = ['gpg2', 'gpg']
+slackroll_gnupg_exec_names = ['gpg2', 'gpg', 'gpg1']
 slackroll_never_missing_re = re.compile(r'(^/install/)|(^/dev/)|(^/lib/incoming/)')
 
 slackroll_state_new = 0
