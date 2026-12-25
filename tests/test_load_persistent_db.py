@@ -2,7 +2,7 @@ import os
 import shutil
 
 import pytest
-from slackroll import load_persistent_db, slackroll_state_installed
+from slackroll import load_persistent_db, print_seq_or, slackroll_state_installed
 
 import tests
 
@@ -76,6 +76,36 @@ def test_round_trip_serialisation(temp_dir, request):
     if tests.PY2:
         assert "package1".decode("latin-1") in data
         assert data["package1".decode("latin-1")] == slackroll_state_installed
+
+    data.close()
+
+
+def test_persistent_db_supports_len(temp_dir, request):
+    # type: (str, pytest.FixtureRequest) -> None
+    """The persistent DB must be usable with `len()`."""
+    skip_without_gdbm()
+
+    tests.start_patch(request, "slackroll.get_temp_dir", lambda: temp_dir)
+    tests.start_patch(request, "slackroll.SlackrollOutputInterceptor")
+    fake_stdout = tests.Mock()
+    tests.start_patch(request, "slackroll.sys.stdout", fake_stdout)
+    data_file = os.path.join(temp_dir, "persistent.db")
+
+    data = load_persistent_db(data_file)
+    assert len(data) == 0
+
+    print_seq_or(data, "All packages:", "No packages found")
+    assert tests.mock_output(fake_stdout) == "No packages found\n"
+
+    data["vim"] = slackroll_state_installed
+    data["bash"] = slackroll_state_installed
+    assert len(data) == 2
+
+    fake_stdout.write.reset_mock()
+    print_seq_or(data, "All packages:", "No packages found")
+    assert tests.mock_output(fake_stdout) == (
+        "All packages:\n    bash\n    vim\nEnd of list\n"
+    )
 
     data.close()
 

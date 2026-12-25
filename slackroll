@@ -2485,6 +2485,10 @@ class PersistentDBProxy(object):
         # type: () -> Iterable[str]
         return iter(self.keys())
 
+    def __len__(self):
+        # type: () -> int
+        return len(self._data)
+
     def keys(self):
         # type: () -> List[str]
         return [normalise_lossless_text(key) for key in self._data.keys()]
